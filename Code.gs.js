@@ -1,5 +1,6 @@
 // ============================================================================
 // GOOGLE APPS SCRIPT - SISTEM REFLEKSI PEMBAGIAN RAPOR (SISWA & ORANG TUA)
+// Versi: 2.5.0
 // ============================================================================
 // Spreadsheet ID : 1WRhw4080E3CbfBAmA9Khg7HWNFC-q00FLF5a32Mq7Mw
 // Script ID      : 1CV6VSTwJpwkB4YQGT9J4HinrrjlB3WAdH5izuJ5lD3QkwGVkmqr3Hy7H
@@ -12,6 +13,58 @@ var SHEET_DATA_MAPEL = 'Data_Mapel';
 var SHEET_NILAI_LEGER = 'Nilai_Leger';
 var SHEET_PENGATURAN = 'Pengaturan';
 
+var HEADERS_SISWA = [
+  'Timestamp',
+  'NIS',
+  'NISN',
+  'Nama Siswa',
+  'Kelas',
+  '1. Perasaan Menjalani Semester Ini',
+  '2. Hal Paling Dibanggakan Semester Ini',
+  '3. Pelajaran Paling Disukai',
+  '4. Hal yang Masih Ingin Ditingkatkan',
+  '5. Target Semester Depan'
+];
+
+var HEADERS_ORTU = [
+  'Timestamp',
+  'NIS',
+  'NISN',
+  'Nama Anak',
+  'Kelas',
+  'Nama Orang Tua/Wali',
+  '1. Perkembangan Belajar Anak',
+  '2. Hal Paling Membanggakan dari Anak',
+  '3. Hal yang Perlu Didampingi di Rumah',
+  '4. Dukungan yang Akan Diberikan',
+  '5. Harapan untuk Semester Depan',
+  'TTD Digital Orang Tua'
+];
+
+var HEADERS_MASTER_SISWA = ['NIS', 'NISN', 'Nama Siswa', 'Kelas'];
+var HEADERS_DATA_MAPEL = ['No', 'Kode Mapel', 'Mata Pelajaran', 'Kelas'];
+var HEADERS_NILAI_LEGER_BASE = ['NIS', 'NISN', 'Nama Siswa', 'Kelas', 'Rata-Rata', '3 Mapel Tertinggi', 'Perlu Ditingkatkan'];
+
+function styleHeaderRow(sheet, headers) {
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length)
+    .setBackground('#164B70')
+    .setFontColor('#FFFFFF')
+    .setFontWeight('bold');
+  sheet.setFrozenRows(1);
+}
+
+function resetSheetWithHeaders(ss, sheetName, headers) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  } else {
+    sheet.clear();
+  }
+  styleHeaderRow(sheet, headers);
+  return sheet;
+}
+
 function setupSheets() {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
@@ -19,71 +72,26 @@ function setupSheets() {
   var sheetSetting = ss.getSheetByName(SHEET_PENGATURAN);
   if (!sheetSetting) {
     sheetSetting = ss.insertSheet(SHEET_PENGATURAN);
-    sheetSetting.getRange(1, 1, 1, 2).setValues([['URL Web App', 'Password Wali Kelas']]);
-    sheetSetting.getRange(1, 1, 1, 2)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
+    styleHeaderRow(sheetSetting, ['URL Web App', 'Password Wali Kelas']);
     sheetSetting.getRange(2, 1, 1, 2).setValues([['', 'admin123']]);
-    sheetSetting.setFrozenRows(1);
   }
 
   // 1. Sheet Refleksi Siswa
   var sheetSiswa = ss.getSheetByName(SHEET_SISWA);
   if (!sheetSiswa) {
     sheetSiswa = ss.insertSheet(SHEET_SISWA);
-    var headersSiswa = [
-      'Timestamp',
-      'NIS',
-      'NISN',
-      'Nama Siswa',
-      'Kelas',
-      '1. Perasaan Menjalani Semester Ini',
-      '2. Hal Paling Dibanggakan Semester Ini',
-      '3. Pelajaran Paling Disukai',
-      '4. Hal yang Masih Ingin Ditingkatkan',
-      '5. Target Semester Depan'
-    ];
-    sheetSiswa.getRange(1, 1, 1, headersSiswa.length).setValues([headersSiswa]);
-    sheetSiswa.getRange(1, 1, 1, headersSiswa.length)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-    sheetSiswa.setFrozenRows(1);
+    styleHeaderRow(sheetSiswa, HEADERS_SISWA);
   }
 
   // 2. Sheet Refleksi Orang Tua
   var sheetOrtu = ss.getSheetByName(SHEET_ORTU);
-  var headersOrtu = [
-    'Timestamp',
-    'NIS',
-    'NISN',
-    'Nama Anak',
-    'Kelas',
-    'Nama Orang Tua/Wali',
-    '1. Perkembangan Belajar Anak',
-    '2. Hal Paling Membanggakan dari Anak',
-    '3. Hal yang Perlu Didampingi di Rumah',
-    '4. Dukungan yang Akan Diberikan',
-    '5. Harapan untuk Semester Depan',
-    'TTD Digital Orang Tua'
-  ];
   if (!sheetOrtu) {
     sheetOrtu = ss.insertSheet(SHEET_ORTU);
-    sheetOrtu.getRange(1, 1, 1, headersOrtu.length).setValues([headersOrtu]);
-    sheetOrtu.getRange(1, 1, 1, headersOrtu.length)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-    sheetOrtu.setFrozenRows(1);
+    styleHeaderRow(sheetOrtu, HEADERS_ORTU);
   } else {
     var currentLastCol = sheetOrtu.getLastColumn();
-    if (currentLastCol < headersOrtu.length) {
-      sheetOrtu.getRange(1, 1, 1, headersOrtu.length).setValues([headersOrtu]);
-      sheetOrtu.getRange(1, 1, 1, headersOrtu.length)
-        .setBackground('#164B70')
-        .setFontColor('#FFFFFF')
-        .setFontWeight('bold');
+    if (currentLastCol < HEADERS_ORTU.length) {
+      styleHeaderRow(sheetOrtu, HEADERS_ORTU);
     }
   }
 
@@ -91,36 +99,21 @@ function setupSheets() {
   var sheetMaster = ss.getSheetByName(SHEET_MASTER_SISWA);
   if (!sheetMaster) {
     sheetMaster = ss.insertSheet(SHEET_MASTER_SISWA);
-    sheetMaster.getRange(1, 1, 1, 4).setValues([['NIS', 'NISN', 'Nama Siswa', 'Kelas']]);
-    sheetMaster.getRange(1, 1, 1, 4)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-    sheetMaster.setFrozenRows(1);
+    styleHeaderRow(sheetMaster, HEADERS_MASTER_SISWA);
   }
 
   // 4. Sheet Data Mata Pelajaran (No, Kode Mapel, Mata Pelajaran, Kelas)
   var sheetMapel = ss.getSheetByName(SHEET_DATA_MAPEL);
   if (!sheetMapel) {
     sheetMapel = ss.insertSheet(SHEET_DATA_MAPEL);
-    sheetMapel.getRange(1, 1, 1, 4).setValues([['No', 'Kode Mapel', 'Mata Pelajaran', 'Kelas']]);
-    sheetMapel.getRange(1, 1, 1, 4)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-    sheetMapel.setFrozenRows(1);
+    styleHeaderRow(sheetMapel, HEADERS_DATA_MAPEL);
   }
 
   // 5. Sheet Rekap Nilai Leger Lengkap
   var sheetNilai = ss.getSheetByName(SHEET_NILAI_LEGER);
   if (!sheetNilai) {
     sheetNilai = ss.insertSheet(SHEET_NILAI_LEGER);
-    sheetNilai.getRange(1, 1, 1, 7).setValues([['NIS', 'NISN', 'Nama Siswa', 'Kelas', 'Rata-Rata', '3 Mapel Tertinggi', 'Perlu Ditingkatkan']]);
-    sheetNilai.getRange(1, 1, 1, 7)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-    sheetNilai.setFrozenRows(1);
+    styleHeaderRow(sheetNilai, HEADERS_NILAI_LEGER_BASE);
   }
 
   return ss;
@@ -303,6 +296,9 @@ function extractReflectionsMap(ss) {
   };
 }
 
+// ============================================================================
+// FUNGSI RPC UNTUK GOOGLE.SCRIPT.RUN (MODE /exec)
+// ============================================================================
 function getInitialDataForClient() {
   var ss = setupSheets();
   var settings = getSettingsFromSheet(ss);
@@ -338,6 +334,13 @@ function submitReflectionFromClient(payload) {
   return processSubmitReflection(payload);
 }
 
+function clearAllDatabaseFromClient(password) {
+  return processClearAllDatabase(password);
+}
+
+// ============================================================================
+// HTTP ENDPOINTS (doGet & doPost)
+// ============================================================================
 function doGet(e) {
   try {
     var ss = setupSheets();
@@ -412,27 +415,56 @@ function doPost(e) {
       return createJsonResponse(processSyncStudents(payload));
     }
 
+    if (action === 'clearAllDatabase') {
+      return createJsonResponse(processClearAllDatabase(payload.password || ''));
+    }
+
     return createJsonResponse(processSubmitReflection(payload));
   } catch (err) {
     return createJsonResponse({
       status: 'error',
-      message: 'Gagal menyimpan data: ' + err.toString()
+      message: 'Gagal memproses permintaan: ' + err.toString()
     });
   }
 }
 
+// ============================================================================
+// PROSES HAPUS SELURUH DATA DATABASE (MENJAGA SHEET PENGATURAN TETAP AMAN)
+// ============================================================================
+function processClearAllDatabase(inputPass) {
+  var ss = setupSheets();
+  var settings = getSettingsFromSheet(ss);
+  var cleanPass = String(inputPass || '').trim();
+
+  if (settings.password !== '' && cleanPass !== settings.password) {
+    return {
+      status: 'error',
+      message: 'Akses ditolak: Password Wali Kelas tidak valid untuk menghapus database.'
+    };
+  }
+
+  // Bersihkan 5 sheet data operasional dan kembalikan header rapi (Sheet Pengaturan tidak disentuh)
+  resetSheetWithHeaders(ss, SHEET_MASTER_SISWA, HEADERS_MASTER_SISWA);
+  resetSheetWithHeaders(ss, SHEET_DATA_MAPEL, HEADERS_DATA_MAPEL);
+  resetSheetWithHeaders(ss, SHEET_NILAI_LEGER, HEADERS_NILAI_LEGER_BASE);
+  resetSheetWithHeaders(ss, SHEET_SISWA, HEADERS_SISWA);
+  resetSheetWithHeaders(ss, SHEET_ORTU, HEADERS_ORTU);
+
+  return {
+    status: 'success',
+    message: 'Seluruh data database (Data_Siswa, Data_Mapel, Nilai_Leger, Refleksi_Siswa, Refleksi_Orang_Tua) berhasil dihapus. Sheet Pengaturan tetap aman.'
+  };
+}
+
+// ============================================================================
+// PROSES SINKRONISASI DATA SISWA, MAPEL & NILAI LEGER
+// ============================================================================
 function processSyncStudents(payload) {
   var ss = setupSheets();
   var list = payload.students || [];
   var subjects = payload.subjects || [];
-  var sheetMaster = ss.getSheetByName(SHEET_MASTER_SISWA);
-  sheetMaster.clearContents();
-  sheetMaster.getRange(1, 1, 1, 4).setValues([['NIS', 'NISN', 'Nama Siswa', 'Kelas']]);
-  sheetMaster.getRange(1, 1, 1, 4)
-    .setBackground('#164B70')
-    .setFontColor('#FFFFFF')
-    .setFontWeight('bold');
 
+  var sheetMaster = resetSheetWithHeaders(ss, SHEET_MASTER_SISWA, HEADERS_MASTER_SISWA);
   if (list.length > 0) {
     var rows = [];
     for (var i = 0; i < list.length; i++) {
@@ -450,14 +482,7 @@ function processSyncStudents(payload) {
   // Simpan daftar mata pelajaran beserta kode aslinya ke sheet Data_Mapel
   var normalizedSubjects = [];
   if (subjects.length > 0) {
-    var sheetMapel = ss.getSheetByName(SHEET_DATA_MAPEL);
-    sheetMapel.clearContents();
-    sheetMapel.getRange(1, 1, 1, 4).setValues([['No', 'Kode Mapel', 'Mata Pelajaran', 'Kelas']]);
-    sheetMapel.getRange(1, 1, 1, 4)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
-
+    var sheetMapel = resetSheetWithHeaders(ss, SHEET_DATA_MAPEL, HEADERS_DATA_MAPEL);
     var mapelRows = [];
     var kelasUtama = list.length > 0 ? (list[0].kelas || 'XI DKV 2') : 'XI DKV 2';
     for (var m = 0; m < subjects.length; m++) {
@@ -472,17 +497,11 @@ function processSyncStudents(payload) {
 
   // Simpan rekap nilai lengkap ke sheet Nilai_Leger
   if (list.length > 0) {
-    var sheetNilai = ss.getSheetByName(SHEET_NILAI_LEGER);
-    sheetNilai.clearContents();
-    var headersNilai = ['NIS', 'NISN', 'Nama Siswa', 'Kelas', 'Rata-Rata', '3 Mapel Tertinggi', 'Perlu Ditingkatkan'];
+    var headersNilai = HEADERS_NILAI_LEGER_BASE.slice();
     for (var sIdx = 0; sIdx < normalizedSubjects.length; sIdx++) {
       headersNilai.push(normalizedSubjects[sIdx]);
     }
-    sheetNilai.getRange(1, 1, 1, headersNilai.length).setValues([headersNilai]);
-    sheetNilai.getRange(1, 1, 1, headersNilai.length)
-      .setBackground('#164B70')
-      .setFontColor('#FFFFFF')
-      .setFontWeight('bold');
+    var sheetNilai = resetSheetWithHeaders(ss, SHEET_NILAI_LEGER, headersNilai);
 
     var nilaiRows = [];
     for (var rIdx = 0; rIdx < list.length; rIdx++) {
@@ -513,6 +532,9 @@ function processSyncStudents(payload) {
   };
 }
 
+// ============================================================================
+// PROSES SIMPAN REFLEKSI SISWA & ORANG TUA (+ TTD DIGITAL)
+// ============================================================================
 function processSubmitReflection(payload) {
   var ss = setupSheets();
   var timestamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
