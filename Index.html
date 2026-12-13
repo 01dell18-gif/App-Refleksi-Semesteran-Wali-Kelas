@@ -102,7 +102,7 @@
       </div>
       <form onsubmit="verifyAdminPassword(event)" class="p-5 sm:p-6 space-y-4">
         <p class="text-xs sm:text-sm text-slate-600">
-          Masukkan password Wali Kelas yang terdaftar pada database (<b>Sheet Pengaturan Kolom B</b>) untuk mengelola data leger dan mengunduh paket rapor.
+          Masukkan password Wali Kelas yang terdaftar pada database untuk mengelola data leger dan mengunduh paket rapor.
         </p>
         <div>
           <label for="adminPasswordInput" class="block text-xs font-bold uppercase text-[#164B70] mb-1.5">Password Wali Kelas</label>
@@ -1023,7 +1023,7 @@
           }
         } else {
           if (errBox) {
-            errBox.textContent = (res && res.message) ? res.message : 'Password salah! Periksa kembali Sheet Pengaturan Kolom B.';
+            errBox.textContent = (res && res.message) ? res.message : 'Password salah! Periksa kembali';
             errBox.classList.remove('hidden');
           }
         }
