@@ -34,7 +34,6 @@
     .safe-bottom-nav {
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
-    /* Custom scrollbar ringan */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -48,7 +47,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen overflow-x-hidden pb-24 md:pb-10">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col overflow-x-hidden pb-24 md:pb-6">
 
   <!-- ======================================================================= -->
   <!-- HEADER UTAMA (RESPONSIF DESKTOP & MOBILE)                               -->
@@ -82,14 +81,14 @@
   </header>
 
   <!-- Kotak Notifikasi Global (Pengganti alert()) -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
     <div id="alertBox" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 shadow-sm"></div>
   </div>
 
   <!-- ======================================================================= -->
   <!-- MODAL 1: AUTENTIKASI PASSWORD WALI KELAS (SHEET PENGATURAN KOLOM B)     -->
   <!-- ======================================================================= -->
-  <div id="adminPasswordModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="adminPasswordModal" onclick="if(event.target === this) closeAdminPasswordModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
       <div class="bg-[#164B70] px-5 py-4 text-white border-b-4 border-[#F6C900] flex items-center justify-between">
         <div class="flex items-center gap-2.5">
@@ -102,7 +101,7 @@
       </div>
       <form onsubmit="verifyAdminPassword(event)" class="p-5 sm:p-6 space-y-4">
         <p class="text-xs sm:text-sm text-slate-600">
-          Masukkan password Wali Kelas yang terdaftar pada database untuk mengelola data leger dan mengunduh paket rapor.
+          Masukkan password Wali Kelas yang terdaftar pada database (<b>Sheet Pengaturan Kolom B</b>) untuk mengelola data leger dan mengunduh paket rapor.
         </p>
         <div>
           <label for="adminPasswordInput" class="block text-xs font-bold uppercase text-[#164B70] mb-1.5">Password Wali Kelas</label>
@@ -125,9 +124,53 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- MODAL 2: PROFIL CAPAIAN BELAJAR ANAK (AUTO TAMPIL & UNDUH PDF ORTU)     -->
+  <!-- MODAL 2: KONFIRMASI HAPUS SELURUH DATA DATABASE (PENGGANTI confirm())   -->
   <!-- ======================================================================= -->
-  <div id="parentProfilModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+  <div id="deleteConfirmModal" onclick="if(event.target === this) closeDeleteConfirmModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="bg-red-600 px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-200"></i>
+          <h3 class="font-bold text-base">Konfirmasi Hapus Seluruh Data</h3>
+        </div>
+        <button type="button" onclick="closeDeleteConfirmModal()" class="cursor-pointer text-red-100 hover:text-white p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5 pointer-events-none"></i>
+        </button>
+      </div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+          Tindakan ini akan <b>mengosongkan seluruh isi data</b> pada Google Spreadsheet agar aplikasi siap digunakan ulang untuk kelas atau semester baru:
+        </p>
+        <ul class="text-xs text-slate-600 bg-red-50/70 border border-red-200 rounded-xl p-3.5 space-y-1.5 list-disc list-inside">
+          <li><b>Data_Siswa</b> (Master daftar siswa)</li>
+          <li><b>Data_Mapel</b> (Daftar kode &amp; nama mata pelajaran)</li>
+          <li><b>Nilai_Leger</b> (Seluruh rekap nilai siswa)</li>
+          <li><b>Refleksi_Siswa</b> (Seluruh jawaban siswa)</li>
+          <li><b>Refleksi_Orang_Tua</b> (Seluruh jawaban &amp; TTD orang tua)</li>
+        </ul>
+        <div class="text-[11px] sm:text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span>Sheet <b>Pengaturan</b> (URL Web App &amp; Password Wali Kelas) <b>tidak akan dihapus</b>.</span>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeDeleteConfirmModal()"
+            class="cursor-pointer px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+            Batal
+          </button>
+          <button type="button" id="btnConfirmDeleteData" onclick="executeClearAllDatabase()"
+            class="cursor-pointer flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-xl shadow transition">
+            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+            <span class="pointer-events-none">Ya, Hapus Semua Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: PROFIL CAPAIAN BELAJAR ANAK (AUTO TAMPIL & UNDUH PDF ORTU)     -->
+  <!-- ======================================================================= -->
+  <div id="parentProfilModal" onclick="if(event.target === this) closeParentProfilModal()" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full overflow-hidden my-auto max-h-[92vh] flex flex-col">
       <div class="bg-[#164B70] px-4 sm:px-6 py-3.5 text-white border-b-4 border-[#F6C900] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -157,9 +200,61 @@
   </div>
 
   <!-- ======================================================================= -->
+  <!-- MODAL 4: POPUP INFORMASI VERSI APLIKASI (TAMPILAN MINIMALIS)            -->
+  <!-- ======================================================================= -->
+  <div id="versionInfoModal" onclick="if(event.target === this) closeVersionModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EAF2FA] text-[#164B70] text-[11px] font-bold mb-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="versionModalBadge">Versi 2.5.0 • Final</span>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900 tracking-tight">Portal Refleksi Pembagian Rapor</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Ringkasan pembaruan &amp; fitur pada versi ini</p>
+        </div>
+        <button type="button" onclick="closeVersionModal()" class="cursor-pointer text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+        </button>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3.5 space-y-2.5 text-xs text-slate-600">
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#164B70] mt-1.5 shrink-0"></span>
+          <span><b class="text-slate-800">Hapus Data Database (Reset Ulang):</b> Menghapus seluruh data siswa, mapel, nilai, dan refleksi dari menu Wali Kelas tanpa menghapus sheet Pengaturan.</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#164B70] mt-1.5 shrink-0"></span>
+          <span><b class="text-slate-800">Mode Mobile &amp; Bottom Navigation Bar:</b> Menu navigasi bawah responsif untuk ponsel beserta tab <i>Isi Formulir</i> &amp; <i>Pratinjau Dokumen</i>.</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#164B70] mt-1.5 shrink-0"></span>
+          <span><b class="text-slate-800">TTD Digital Orang Tua &amp; Auto PDF:</b> Kanvas tanda tangan wajib serta tampilan &amp; unduh otomatis PDF <i>Profil Capaian Belajar</i> anak.</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#164B70] mt-1.5 shrink-0"></span>
+          <span><b class="text-slate-800">Parser Excel Keterangan Mapel:</b> Pembacaan otomatis kode mata pelajaran berurutan (termasuk kode ganda seperti <i>BI</i> 1 &amp; <i>BI</i> 2).</span>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#164B70] mt-1.5 shrink-0"></span>
+          <span><b class="text-slate-800">Semester Otomatis &amp; Paket DOCX A4:</b> Penyesuaian otomatis Semester Genap/Ganjil dan ekspor 3 halaman per siswa selaras pratinjau.</span>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">Terhubung Google Spreadsheet</span>
+        <button type="button" onclick="closeVersionModal()"
+          class="cursor-pointer px-4 py-1.5 text-xs font-bold text-[#164B70] bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
   <!-- BAGIAN 1: PORTAL PENGISIAN REFLEKSI PUBLIK (SISWA & ORANG TUA)          -->
   <!-- ======================================================================= -->
-  <main id="publicPortalSection" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+  <main id="publicPortalSection" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <!-- Mobile Tab Switcher: Isi Formulir vs Pratinjau Dokumen (Tampil di < lg) -->
     <div class="lg:hidden mb-4 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-2 gap-1.5 sticky top-[62px] z-30">
@@ -434,20 +529,27 @@
   <!-- ======================================================================= -->
   <!-- BAGIAN 2: PANEL WALI KELAS / UNDUH DOCX (TERLINDUNGI PASSWORD)          -->
   <!-- ======================================================================= -->
-  <main id="adminWorkspaceMain" class="hidden max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+  <main id="adminWorkspaceMain" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
 
     <!-- Panel Upload Excel & Konfigurasi -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="bg-[#164B70] px-5 py-4 text-white border-b-4 border-[#F6C900] flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-bold">Panel Wali Kelas — Database Leger &amp; Generator Paket Rapor DOCX</h2>
-          <p class="text-xs text-blue-100">Data yang tersimpan di Spreadsheet otomatis termuat. Unggah file Excel baru kapan saja untuk memperbarui data.</p>
+          <p class="text-xs text-blue-100">Data yang tersimpan di Spreadsheet otomatis termuat. Unggah file Excel baru atau hapus data untuk memulai ulang.</p>
         </div>
-        <button type="button" id="btnRefreshDatabase" onclick="refreshDatabaseManual()"
-          class="cursor-pointer flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-white/20 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 pointer-events-none"></i>
-          <span class="pointer-events-none">Muat Ulang Database</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnRefreshDatabase" onclick="refreshDatabaseManual()"
+            class="cursor-pointer flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-white/20 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span class="pointer-events-none">Muat Ulang Database</span>
+          </button>
+          <button type="button" id="btnOpenDeleteModal" onclick="openDeleteConfirmModal()"
+            class="cursor-pointer flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-red-400/40 shadow-sm transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span class="pointer-events-none">Hapus Data</span>
+          </button>
+        </div>
       </div>
 
       <div class="p-4 sm:p-6 space-y-5">
@@ -578,6 +680,23 @@
   </main>
 
   <!-- ======================================================================= -->
+  <!-- FOOTER GLOBAL (DESKTOP & MOBILE) DENGAN TOMBOL INFO VERSI               -->
+  <!-- ======================================================================= -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4 mt-auto">
+    <div class="border-t border-slate-200/90 pt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="text-center sm:text-left">
+        Portal Refleksi Pembagian Rapor &amp; Generator Paket Dokumen
+      </div>
+      <button type="button" id="btnFooterVersion" onclick="openVersionModal()" title="Lihat informasi versi aplikasi"
+        class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-[#EAF2FA] border border-slate-200 hover:border-[#164B70]/40 text-xs font-bold text-[#164B70] shadow-sm transition">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pointer-events-none"></span>
+        <span class="pointer-events-none">Versi 2.5.0</span>
+        <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
   <!-- BOTTOM NAVIGATION BAR KHUSUS MOBILE (TAMPIL DI LAYAR < MD)              -->
   <!-- ======================================================================= -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#164B70] text-white border-t border-blue-400/25 shadow-[0_-4px_20px_rgba(0,0,0,0.18)] safe-bottom-nav">
@@ -603,9 +722,11 @@
   </nav>
 
   <!-- ======================================================================= -->
-  <!-- SCRIPT APLIKASI UTAMA                                                   -->
+  <!-- SCRIPT APLIKASI UTAMA (v2.5.0)                                          -->
   <!-- ======================================================================= -->
   <script>
+    const APP_VERSION = '2.5.0';
+
     // Safe Lucide icon initializer
     function safeCreateIcons() {
       try {
@@ -642,6 +763,22 @@
       }
     } catch (e) {}
     let activeWebAppUrl = (paramApiUrl || safeGetStorage('rapor_apps_script_url') || DEFAULT_WEB_APP_URL).trim();
+
+    // =========================================================================
+    // POPUP INFORMASI VERSI (MINIMALIS)
+    // =========================================================================
+    function openVersionModal() {
+      const modal = document.getElementById('versionInfoModal');
+      if (modal) modal.classList.remove('hidden');
+      safeCreateIcons();
+    }
+    window.openVersionModal = openVersionModal;
+
+    function closeVersionModal() {
+      const modal = document.getElementById('versionInfoModal');
+      if (modal) modal.classList.add('hidden');
+    }
+    window.closeVersionModal = closeVersionModal;
 
     // =========================================================================
     // DETEKSI SEMESTER & TAHUN PELAJARAN OTOMATIS (JAN-JUN = GENAP, JUL-DES = GANJIL)
@@ -707,6 +844,7 @@
     let activeAppMode = 'public';
     let databaseStudentsList = [];
     let isAdminAuthenticated = false;
+    let verifiedAdminPassword = '';
     let ortuHasSigned = false;
     let ortuSignatureDataUrl = '';
     let ortuResizeListenerAttached = false;
@@ -939,7 +1077,7 @@
     }
 
     // =========================================================================
-    // 1. NAVIGASI MODE PUBLIK / WALI KELAS & AUTENTIKASI
+    // 1. NAVIGASI MODE PUBLIK / WALI KELAS, AUTENTIKASI & HAPUS DATA
     // =========================================================================
     function switchAppMode(mode) {
       activeAppMode = mode;
@@ -1009,6 +1147,7 @@
         }
         if (res && res.valid) {
           isAdminAuthenticated = true;
+          verifiedAdminPassword = password;
           const lockIcon = document.getElementById('adminLockIcon');
           const mobLockIcon = document.getElementById('mobAdminLockIcon');
           if (lockIcon) lockIcon.setAttribute('data-lucide', 'unlock');
@@ -1023,7 +1162,7 @@
           }
         } else {
           if (errBox) {
-            errBox.textContent = (res && res.message) ? res.message : 'Password salah! Periksa kembali';
+            errBox.textContent = (res && res.message) ? res.message : 'Password salah! Periksa kembali Sheet Pengaturan Kolom B.';
             errBox.classList.remove('hidden');
           }
         }
@@ -1049,6 +1188,124 @@
       }
     }
     window.verifyAdminPassword = verifyAdminPassword;
+
+    function openDeleteConfirmModal() {
+      if (!isAdminAuthenticated) {
+        requestAdminAccess();
+        return;
+      }
+      const modal = document.getElementById('deleteConfirmModal');
+      if (modal) modal.classList.remove('hidden');
+      safeCreateIcons();
+    }
+    window.openDeleteConfirmModal = openDeleteConfirmModal;
+
+    function closeDeleteConfirmModal() {
+      const modal = document.getElementById('deleteConfirmModal');
+      if (modal) modal.classList.add('hidden');
+    }
+    window.closeDeleteConfirmModal = closeDeleteConfirmModal;
+
+    function resetAllClientDataAfterDelete() {
+      parsedStudents = [];
+      detectedSubjectsGlobal = [];
+      databaseStudentsList = [];
+      databaseReflections = { siswa: {}, ortu: {} };
+      selectedStudentIndex = 0;
+
+      // Reset tampilan publik
+      const searchInput = document.getElementById('publicStudentSearchInput');
+      const hiddenSelect = document.getElementById('publicStudentSelect');
+      const nisBox = document.getElementById('publicNisInfoBox');
+      const clearBtn = document.getElementById('btnClearStudentSearch');
+      if (searchInput) searchInput.value = '';
+      if (hiddenSelect) hiddenSelect.value = '';
+      if (nisBox) nisBox.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      populatePublicStudentDropdown([]);
+      renderPublicLivePreview();
+
+      // Reset tampilan panel Wali Kelas
+      const fileInput = document.getElementById('excelInput');
+      const fileLbl = document.getElementById('fileNameLabel');
+      const btnSync = document.getElementById('btnSyncSpreadsheet');
+      const btnDocx = document.getElementById('btnDownloadDocx');
+      const statusEl = document.getElementById('statusSummary');
+      const badgeEl = document.getElementById('pageCountBadge');
+      const subjBox = document.getElementById('detectedSubjectsBox');
+      const subjList = document.getElementById('detectedSubjectsList');
+      const wsSec = document.getElementById('workspaceSection');
+      const listContainer = document.getElementById('studentListContainer');
+      const a4Prev = document.getElementById('a4PreviewContainer');
+
+      if (fileInput) fileInput.value = '';
+      if (fileLbl) { fileLbl.textContent = ''; fileLbl.classList.add('hidden'); }
+      if (btnSync) btnSync.disabled = true;
+      if (btnDocx) btnDocx.disabled = true;
+      if (statusEl) statusEl.textContent = 'Database kosong. Silakan unggah file Excel leger baru lalu simpan ke Database.';
+      if (badgeEl) { badgeEl.textContent = '0 Halaman'; badgeEl.classList.add('hidden'); }
+      if (subjBox) subjBox.classList.add('hidden');
+      if (subjList) subjList.innerHTML = '';
+      if (wsSec) wsSec.classList.add('hidden');
+      if (listContainer) listContainer.innerHTML = '';
+      if (a4Prev) a4Prev.innerHTML = '';
+
+      const qcIds = ['qcTotalSiswa', 'qcTotalMapel'];
+      qcIds.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '0'; });
+      const qcRata = document.getElementById('qcRataKelas');
+      const qcHal = document.getElementById('qcTotalHalaman');
+      if (qcRata) qcRata.textContent = '0.00';
+      if (qcHal) qcHal.textContent = '0 Hal';
+    }
+
+    async function executeClearAllDatabase() {
+      const btn = document.getElementById('btnConfirmDeleteData');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Menghapus Data...</span>';
+      }
+
+      const handleDeleteResult = (res) => {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; safeCreateIcons(); }
+        if (res && res.status === 'success') {
+          closeDeleteConfirmModal();
+          resetAllClientDataAfterDelete();
+          showAlert(res.message || 'Seluruh data database berhasil dihapus dan siap digunakan ulang.', 'success');
+        } else {
+          showAlert((res && res.message) || 'Gagal menghapus data database.', 'error');
+        }
+      };
+
+      try {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(handleDeleteResult)
+            .withFailureHandler((err) => {
+              if (btn) { btn.disabled = false; btn.innerHTML = origHtml; safeCreateIcons(); }
+              showAlert('Gagal menghapus data via Apps Script: ' + err, 'error');
+            })
+            .clearAllDatabaseFromClient(verifiedAdminPassword);
+        } else if (activeWebAppUrl) {
+          const resp = await fetch(activeWebAppUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'clearAllDatabase',
+              password: verifiedAdminPassword
+            })
+          });
+          const data = await resp.json();
+          handleDeleteResult(data);
+        } else {
+          if (btn) { btn.disabled = false; btn.innerHTML = origHtml; safeCreateIcons(); }
+          showAlert('URL Web App Apps Script belum terhubung.', 'error');
+        }
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; safeCreateIcons(); }
+        showAlert('Terjadi kesalahan saat menghapus database: ' + err.message, 'error');
+      }
+    }
+    window.executeClearAllDatabase = executeClearAllDatabase;
 
     // =========================================================================
     // 2. FORM REFLEKSI PUBLIK & SEARCHABLE AUTOCOMPLETE SISWA
@@ -1629,7 +1886,6 @@
           }
 
           if (inLegendSection) {
-            // Format 1: Satu sel "KODE : Nama Lengkap Mata Pelajaran"
             const match = cellText.match(/^([A-Z0-9]{1,12})\s*:\s*(.+)$/i);
             if (match) {
               const codeKey = match[1].trim().toUpperCase();
@@ -1638,7 +1894,6 @@
               queues[codeKey].push(fullName);
               continue;
             }
-            // Format 2: Kolom kode terpisah dengan kolom nama (misal: "BI" lalu ": Bahasa Indonesia")
             if (/^[A-Z0-9]{1,12}$/i.test(cellText) && row[c + 1]) {
               const nextText = String(row[c + 1] || '').replace(/^:\s*/, '').trim();
               if (nextText.length >= 3) {
@@ -1684,7 +1939,6 @@
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
         if (!rows || rows.length < 4) return;
 
-        // Ekstrak antrean KETERANGAN MAPEL : sebelum mengisi merged cell header
         const legendQueues = extractKeteranganMapelQueues(rows);
 
         const merges = sheet['!merges'] || [];
@@ -2547,6 +2801,8 @@
         }
         if (Array.isArray(data.subjects) && data.subjects.length > 0) {
           detectedSubjectsGlobal = data.subjects;
+        } else {
+          detectedSubjectsGlobal = [];
         }
         if (Array.isArray(data.fullStudents) && data.fullStudents.length > 0) {
           parsedStudents = data.fullStudents;
@@ -2600,7 +2856,18 @@
           renderAdminStudentList();
           renderAdminA4Preview();
         } else {
+          parsedStudents = [];
+          const btnSync = document.getElementById('btnSyncSpreadsheet');
+          const btnDocx = document.getElementById('btnDownloadDocx');
+          const badgeEl = document.getElementById('pageCountBadge');
+          const subjBox = document.getElementById('detectedSubjectsBox');
+          const wsSec = document.getElementById('workspaceSection');
           const statusEl = document.getElementById('statusSummary');
+          if (btnSync) btnSync.disabled = true;
+          if (btnDocx) btnDocx.disabled = true;
+          if (badgeEl) badgeEl.classList.add('hidden');
+          if (subjBox) subjBox.classList.add('hidden');
+          if (wsSec) wsSec.classList.add('hidden');
           if (statusEl) {
             statusEl.textContent = 'Database nilai masih kosong. Silakan unggah file Excel leger lalu simpan ke Database.';
           }
