@@ -1,5 +1,7 @@
 # Portal Refleksi Pembagian Rapor & Generator Paket Dokumen (`.docx` & `.pdf`)
 
+**Versi Saat Ini:** `v2.5.0` (Final Release)
+
 Aplikasi web terintegrasi berbasis **HTML5/JavaScript** dan **Google Apps Script (Google Spreadsheet)** untuk mengelola pengisian **Kartu Refleksi Diri Siswa** dan **Kartu Refleksi Orang Tua / Wali** secara daring, sekaligus menghasilkan **Profil Capaian Belajar** dan paket dokumen cetak **Microsoft Word (`.docx`)** secara otomatis.
 
 ---
@@ -21,11 +23,12 @@ Aplikasi web terintegrasi berbasis **HTML5/JavaScript** dan **Google Apps Script
 3. **Panel Wali Kelas / Admin (Terlindungi Password)**
    - Dilindungi autentikasi password yang tersimpan pada Google Spreadsheet (**Sheet `Pengaturan` Kolom B**).
    - **Parser Excel Leger e-Rapor Cerdas**: Membaca file leger nilai (`.xlsx` / `.xls`), mendeteksi daftar siswa, nilai per mata pelajaran, serta mencocokkan kode mata pelajaran dengan daftar **`KETERANGAN MAPEL :`** secara berurutan (termasuk menangani kode ganda seperti `BI` pertama untuk *Bahasa Indonesia* dan `BI` kedua untuk *Bahasa Inggris*).
-   - **Sinkronisasi Database Penuh**: Menyimpan sekaligus memperbarui data master siswa, daftar mata pelajaran, dan rekap nilai ke Google Spreadsheet, serta menarik isian refleksi siswa/orang tua yang sudah masuk.
+   - **Sinkronisasi Database Penuh & Reset Data (`Hapus Data`)**: Menyimpan data master siswa, daftar mata pelajaran, dan rekap nilai ke Google Spreadsheet, menarik isian refleksi terbaru, serta menyediakan tombol **Hapus Data** (dengan modal konfirmasi dan verifikasi password) untuk mengosongkan seluruh data operasional agar database dapat digunakan ulang tanpa menghapus sheet `Pengaturan`.
    - **Generator Paket Word (`.docx`) Siap Cetak**: Menghasilkan satu file `.docx` ukuran A4 berisi **3 halaman per siswa** (Halaman 1: *Profil Capaian Belajar*, Halaman 2: *Kartu Refleksi Diri Siswa*, Halaman 3: *Kartu Refleksi Orang Tua* lengkap dengan centang jawaban, teks refleksi, dan gambar TTD digital dari database).
 
-4. **Antarmuka Responsif Desktop & Mode Mobile**
-   - Dilengkapi **Bottom Navigation Bar** mengambang di bagian bawah layar ponsel (*Form Siswa*, *Orang Tua*, *Wali Kelas*) serta **Tab Switcher Mobile** (*Isi Formulir* vs *Pratinjau Dokumen*) untuk kenyamanan akses melalui *smartphone*.
+4. **Antarmuka Responsif Desktop & Mode Mobile + Info Versi**
+   - Dilengkapi **Bottom Navigation Bar** mengambang di bagian bawah layar ponsel (*Form Siswa*, *Orang Tua*, *Wali Kelas*) serta **Tab Switcher Mobile** (*Isi Formulir* vs *Pratinjau Dokumen*).
+   - Dilengkapi penanda **Versi Aplikasi (`Versi 2.5.0`)** di bagian *footer* (tampil pada mode desktop maupun mobile) yang menampilkan *popup* minimalis berisi rincian fitur saat diklik.
 
 ---
 
@@ -37,7 +40,7 @@ Aplikasi dibangun dengan arsitektur **Single-Page Application (SPA)** tanpa kete
 | :--- | :--- | :--- |
 | **Struktur & Styling** | HTML5, Tailwind CSS (CDN), Google Fonts (`Inter`), Lucide Icons | Antarmuka responsif *mobile-first* dengan skema warna institusional biru tua (`#164B70`) dan aksen kuning emas (`#F6C900`). |
 | **Parser Excel Leger** | `SheetJS (xlsx.full.min.js)` | Membaca *workbook* Excel di sisi klien, mengurai *merged cells* header 2 tingkat, dan memetakan antrean *FIFO* (`First-In, First-Out`) pada blok `KETERANGAN MAPEL :`. |
-| **Generator DOCX** | `docx.js (v8.5.0)` & `FileSaver.js` | Menyusun dokumen Microsoft Word A4 secara programatik (tabel identitas, kotak refleksi, catatan apresiasi otomatis, dan penyisipan gambar PNG TTD digital). |
+| **Generator DOCX** | `docx.js (v8.5.0)` & `FileSaver.js` | Menyusun dokumen Microsoft Word A4 secara programatik (header bergaris tegas, tabel identitas, kotak refleksi, catatan apresiasi otomatis, dan penyisipan gambar PNG TTD digital). |
 | **Generator PDF** | `html2pdf.js (v0.10.1)` | Mengonversi tampilan kartu *Profil Capaian Belajar* anak menjadi file PDF yang langsung terunduh pada perangkat orang tua. |
 | **TTD Digital** | HTML5 `<canvas>` API | Menangkap goresan *pointer* (`mousedown`/`mousemove` & `touchstart`/`touchmove`) menjadi citra `image/png` Base64 Data URL. |
 | **Backend & API** | Google Apps Script (`Code.gs`) | Menyediakan komunikasi ganda: RPC langsung (`google.script.run`) saat diakses dari URL `/exec`, serta REST JSON (`doGet` / `doPost`) untuk akses eksternal. |
@@ -45,7 +48,7 @@ Aplikasi dibangun dengan arsitektur **Single-Page Application (SPA)** tanpa kete
 
 ### Struktur Sheet pada Google Spreadsheet
 
-1. **`Pengaturan`**:
+1. **`Pengaturan`** *(Tetap aman saat tombol Hapus Data dijalankan)*:
    - Sel `A2`: URL Web App Google Apps Script (`.../exec`).
    - Sel `B2`: Password login Panel Wali Kelas (default awal: `admin123`).
 2. **`Data_Siswa`**: `NIS`, `NISN`, `Nama Siswa`, `Kelas`.
@@ -60,10 +63,10 @@ Aplikasi dibangun dengan arsitektur **Single-Page Application (SPA)** tanpa kete
 
 ```text
 [1. WALI KELAS]
-   Login Password (Sheet Pengaturan) ──► Unggah Excel Leger (.xlsx)
+   Login Password (Sheet Pengaturan) ──► (Opsional: Klik "Hapus Data" untuk reset database)
         │
         ▼
-   Parser Membaca Siswa, Nilai & "KETERANGAN MAPEL :" (Kode Ganda Berurutan)
+   Unggah Excel Leger (.xlsx) ──► Parser Membaca Siswa, Nilai & "KETERANGAN MAPEL :"
         │
         ▼
    Klik "Simpan Data Siswa, Mapel & Nilai ke Database"
@@ -114,7 +117,7 @@ Aplikasi dibangun dengan arsitektur **Single-Page Application (SPA)** tanpa kete
 7. Pada bilah atas editor Apps Script, pilih fungsi **`setupSheets`** lalu klik **Jalankan (Run)**. Lakukan otorisasi izin akses akun Google (*Review Permissions > Lanjutan > Buka proyek > Izinkan*) hingga ke-6 sheet otomatis terbentuk di Spreadsheet.
 8. Klik tombol **Terapkan (Deploy) > Deployment baru (New deployment)**:
    - Klik ikon roda gigi di samping *Pilih jenis* $\rightarrow$ pilih **Aplikasi web (Web app)**.
-   - **Deskripsi**: `Portal Refleksi Rapor v1`
+   - **Deskripsi**: `Portal Refleksi Rapor v2.5.0`
    - **Jalankan sebagai (*Execute as*)**: `Saya (Me)`
    - **Yang memiliki akses (*Who has access*)**: `Siapa saja (Anyone)`
    - Klik **Terapkan (Deploy)** dan salin **URL Aplikasi Web (`https://script.google.com/macros/s/.../exec`)**.
@@ -156,9 +159,10 @@ Saat masuk ke menu **Wali Kelas / Unduh DOCX**, perhatikan hal-hal berikut:
    - **Semester**: Terisi otomatis (`Genap` untuk Jan–Jun, `Ganjil` untuk Jul–Des), dapat diubah melalui pilihan dropdown.
    - **Tahun Pelajaran**: Terisi otomatis sesuai kalender akademik (contoh: `2026/2027`).
 
-4. **Urutan Tombol Aksi**
+4. **Fungsi Tombol Aksi pada Panel Wali Kelas**
    - **Simpan Data Siswa, Mapel & Nilai ke Database**: Wajib ditekan setelah mengunggah file Excel baru agar daftar nama siswa muncul pada formulir publik dan profil nilai anak tersedia untuk unduhan PDF orang tua.
    - **Muat Ulang Database**: Tekan tombol ini untuk menarik data refleksi siswa dan orang tua terbaru yang baru saja dikirim melalui formulir publik.
+   - **Hapus Data**: Mengosongkan seluruh isi data operasional (`Data_Siswa`, `Data_Mapel`, `Nilai_Leger`, `Refleksi_Siswa`, `Refleksi_Orang_Tua`) dengan modal konfirmasi agar database siap digunakan ulang untuk kelas/semester baru. Sheet `Pengaturan` (URL Web App & Password) **tetap aman dan tidak dihapus**.
    - **Unduh `Paket_Refleksi_Rapor_Semester_[Ganjil/Genap].docx`**: Menghasilkan dokumen Word seluruh siswa (3 halaman per siswa) yang siap dicetak.
 
 ---
@@ -183,13 +187,19 @@ Apabila Anda mengganti database ke Google Spreadsheet yang baru (misalnya untuk 
 
 ---
 
-## 7. Catatan Pemeliharaan & Riwayat Pembaruan (*Changelog*)
+## 7. Riwayat Pembaruan (*Changelog*)
 
 > **Aturan Pemeliharaan Dokumentasi**: File `Readme.md` ini wajib selalu diperbarui setiap kali terdapat perubahan fitur, struktur sheet database, atau alur kerja pada `Code.gs` maupun `index.html`.
 
-- **Pembaruan Terkini**:
-  - Penambahan **Mode Mobile** responsif dengan *Bottom Navigation Bar* (*Form Siswa*, *Orang Tua*, *Wali Kelas*) dan *Mobile Tab Switcher* (*Isi Formulir* vs *Pratinjau Dokumen*).
-  - Penambahan kanvas **TTD Digital Orang Tua** wajib pada form orang tua, penyimpanan ke kolom ke-12 sheet `Refleksi_Orang_Tua`, serta penyisipan gambar TTD ke Pratinjau A4 dan file `.docx`.
-  - Fitur otomatis tampil & unduh **PDF Profil Capaian Belajar Anak** setelah orang tua selesai mengirim refleksi.
-  - Deteksi otomatis **Semester Ganjil/Genap** berdasarkan bulan pengisian (`Januari–Juni = Genap`, `Juli–Desember = Ganjil`).
-  - Pemetaan antrean berurutan untuk **`KETERANGAN MAPEL :`** (mendukung kode mapel ganda seperti `BI` pertama = *Bahasa Indonesia* dan `BI` kedua = *Bahasa Inggris*) serta pemuatan otomatis data database pada menu Wali Kelas.
+### `v2.5.0` (Final Release)
+- **Tombol Hapus Data pada Menu Wali Kelas**: Menambahkan tombol **Hapus Data** lengkap dengan modal konfirmasi dan verifikasi password di sisi server (`Code.gs`) untuk mengosongkan 5 sheet operasional (`Data_Siswa`, `Data_Mapel`, `Nilai_Leger`, `Refleksi_Siswa`, `Refleksi_Orang_Tua`) serta mereset tampilan aplikasi secara menyeluruh tanpa menyentuh sheet `Pengaturan`.
+- **Badge Versi di Footer & Popup Minimalis**: Menambahkan indikator `Versi 2.5.0` di bagian *footer* (terlihat baik di mode desktop maupun di atas *bottom navigation bar* pada mode mobile) yang membuka *popup* minimalis daftar fitur ketika diklik.
+
+### `v2.4.0`
+- **Mode Mobile & Bottom Navigation Bar**: Penambahan navigasi bawah khusus layar ponsel (*Form Siswa*, *Orang Tua*, *Wali Kelas*), *Mobile Tab Switcher* (*Isi Formulir* vs *Pratinjau Dokumen*), serta meta *viewport* pada respons `HtmlService` Google Apps Script.
+
+### `v2.3.0`
+- **TTD Digital Orang Tua & Auto PDF Profil Anak**: Kanvas tanda tangan digital wajib pada form orang tua, penyimpanan ke kolom ke-12 `Refleksi_Orang_Tua`, penyisipan gambar TTD ke Pratinjau A4 dan `.docx`, serta tampilan & unduh otomatis PDF *Profil Capaian Belajar* anak setelah orang tua menyimpan refleksi.
+
+### `v2.2.0`
+- **Deteksi Semester Otomatis & Penyempurnaan Parser Excel**: Otomatisasi Semester Genap (Jan–Jun) dan Ganjil (Jul–Des), pembacaan antrean berurutan untuk blok `KETERANGAN MAPEL :` (termasuk kode ganda `BI` ke-1 dan `BI` ke-2), serta keselarasan tata letak `.docx` dengan Pratinjau A4.
